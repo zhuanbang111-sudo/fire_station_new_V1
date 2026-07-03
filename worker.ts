@@ -328,43 +328,6 @@ apiApp.post('/auth/upgrade', async (c) => {
   }
 });
 
-// 4.5. 超级管理员：获取全量用户列表 (用于管理面板)
-apiApp.get('/admin/users', async (c) => {
-  try {
-    const authHeader = c.req.header('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return c.json({ success: false, message: '未授权访问' }, 401);
-    }
-    const token = authHeader.split(' ')[1];
-    const tokenData = verifyToken(token);
-    if (!tokenData) {
-      return c.json({ success: false, message: '会话已过期' }, 401);
-    }
-    const DB = c.env.DB;
-    if (!DB) {
-      return c.json({ success: false, message: 'D1 数据库未绑定' }, 500);
-    }
-    const user = await DB.prepare("SELECT * FROM users WHERE id = ?").bind(tokenData.userId).first();
-    if (!user) {
-      return c.json({ success: false, message: '用户不存在' }, 401);
-    }
-    const isAdmin = user.vip_level === 'admin' || ['zhuanbang111@gmail.com', '714400040@qq.com', 'zhuanbang111@foxmail.com'].includes(user.email.toLowerCase().trim());
-    if (!isAdmin) {
-      return c.json({ success: false, message: '无管理员操作权限' }, 403);
-    }
-
-    const userData = await DB.prepare("SELECT id, email, displayName, vip_level, vip_expires_at, created_at FROM users").all();
-    const rows = userData.results || [];
-    
-    // 按注册时间倒序
-    const sortedUsers = [...rows].sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-
-    return c.json({ success: true, users: sortedUsers });
-  } catch (e: any) {
-    return c.json({ success: false, message: e.message || '查询用户失败' }, 500);
-  }
-});
-
 // 5. 用户反馈提交
 apiApp.post('/feedback', async (c) => {
   try {
